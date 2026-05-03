@@ -1,0 +1,30 @@
+services:
+  notification-service:
+    build: .
+    ports:
+      - "3022:3022"
+    environment:
+      - PORT=3022
+      - SERVICE_API_KEY=${SERVICE_API_KEY:-dev-key-change-me}
+      - DATABASE_URL=postgresql://notification_user:notification_pass@postgres:5432/notifications
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_pass
+      POSTGRES_DB: notifications
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notifications"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:
